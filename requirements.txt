@@ -4,7 +4,8 @@ starlette==1.7.0
 streamlit-webrtc==0.72.2
 aiortc==1.18.0
 aioice==0.15.1
-av==19.1.0
+av==18.1.1; python_version < '3.12'
+av==19.1.0; python_version >= '3.12'
 gTTS==2.5.4
 # MediaPipe Tasks and the scikit-learn version used to train the pickles.
 mediapipe==0.10.35
