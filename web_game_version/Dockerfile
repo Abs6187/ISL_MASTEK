@@ -9,7 +9,10 @@ RUN apt-get update && apt-get install -y \
     libglib2.0-0 \
     libsm6 \
     libxext6 \
-    libxrender-dev \
+    libxrender1 \
+    libgles2 \
+    libegl1 \
+    libegl-mesa0 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements-webgame.txt .
