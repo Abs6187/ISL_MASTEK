@@ -8,7 +8,7 @@ on:
   workflow_dispatch:  # Allow manual triggering
 
 env:
-  PYTHON_VERSION: '3.11'
+  PYTHON_VERSION: '3.13'
 
 jobs:
   # Job 1: Code Quality and Linting
@@ -56,10 +56,10 @@ jobs:
     - name: Install system dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y portaudio19-dev python3-pyaudio libportaudio2
+        sudo apt-get install -y $(cat packages.txt)
         
     - name: Cache pip packages
-      uses: actions/cache@v3
+      uses: actions/cache@v4
       with:
         path: ~/.cache/pip
         key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
@@ -96,10 +96,10 @@ jobs:
     - name: Install system dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y portaudio19-dev python3-pyaudio
+        sudo apt-get install -y $(cat packages.txt)
         
     - name: Cache pip packages
-      uses: actions/cache@v3
+      uses: actions/cache@v4
       with:
         path: ~/.cache/pip
         key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
@@ -109,6 +109,8 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
         pip install pytest pytest-cov
+        python -m pip check
+        python -m pytest -q
         
     - name: Check Streamlit pages syntax
       run: |
@@ -183,7 +185,7 @@ jobs:
       run: |
         mkdir -p deploy
         cp -r streamlit-version deploy/
-        cp requirements.txt deploy/
+        cp -r .streamlit docs packages.txt requirements.txt deploy/
         cp README.md deploy/
         
     - name: Upload deployment artifact
