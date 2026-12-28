@@ -92,36 +92,39 @@ class TestStreamlitPages:
     def test_all_pages_syntax(self):
         """Test all page files have valid syntax"""
         base_dir = os.path.dirname(os.path.dirname(__file__))
-        pages_dir = os.path.join(base_dir, 'streamlit-version', 'pages')
-        
-        if os.path.exists(pages_dir):
-            for filename in os.listdir(pages_dir):
-                if filename.endswith('.py'):
-                    filepath = os.path.join(pages_dir, filename)
-                    with open(filepath, 'r', encoding='utf-8') as f:
-                        try:
-                            compile(f.read(), filename, 'exec')
-                        except SyntaxError as e:
-                            pytest.fail(f"Syntax error in {filename}: {e}")
+        st_dir = os.path.join(base_dir, 'streamlit-version')
+        compiled = 0
+        for dirname in ('app_pages', 'pages'):
+            pages_dir = os.path.join(st_dir, dirname)
+            if os.path.exists(pages_dir):
+                for filename in os.listdir(pages_dir):
+                    if filename.endswith('.py'):
+                        filepath = os.path.join(pages_dir, filename)
+                        with open(filepath, 'r', encoding='utf-8') as f:
+                            try:
+                                compile(f.read(), filename, 'exec')
+                                compiled += 1
+                            except SyntaxError as e:
+                                pytest.fail(f"Syntax error in {filename}: {e}")
+        assert compiled >= 1, "No Streamlit page files found to compile"
     
     def test_pages_have_audio_fallback(self):
         """Test that recognition pages handle audio gracefully"""
         base_dir = os.path.dirname(os.path.dirname(__file__))
-        pages_dir = os.path.join(base_dir, 'streamlit-version', 'pages')
+        pages_dir = os.path.join(base_dir, 'streamlit-version', 'app_pages')
         
         # Pages that use audio should have fallback
         audio_pages = [
-            '1_🅰️ Sign Alphabet Recognition.py',
-            '2_🔢 Sign Number Recognition.py'
+            'sign_alphabet.py',
+            'sign_number.py',
         ]
         
         for page in audio_pages:
             page_path = os.path.join(pages_dir, page)
-            if os.path.exists(page_path):
-                with open(page_path, 'r', encoding='utf-8') as f:
-                    content = f.read()
-                    # Verify usages of browser_tts instead of local audio
-                    assert 'speak_text' in content, f"{page} should use browser_tts speak_text"
+            assert os.path.exists(page_path), f"{page} not found in app_pages"
+            with open(page_path, 'r', encoding='utf-8') as f:
+                content = f.read()
+                assert 'speak_text_browser' in content, f"{page} should use browser_tts speak_text_browser"
 
 class TestRequirements:
     """Test requirements and dependencies"""

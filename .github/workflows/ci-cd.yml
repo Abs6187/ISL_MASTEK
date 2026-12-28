@@ -115,7 +115,7 @@ jobs:
     - name: Check Streamlit pages syntax
       run: |
         python -m py_compile streamlit-version/Home.py
-        python -m py_compile streamlit-version/pages/*.py
+        python -m py_compile streamlit-version/app_pages/*.py
         
     - name: Check Flask server syntax
       run: |

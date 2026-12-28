@@ -278,21 +278,22 @@ header h1 {
 
 .floating-app-link {
   position: fixed;
-  bottom: 90px;
-  right: 24px;
-  width: 56px;
-  height: 56px;
+  top: 18px;
+  right: 20px;
+  bottom: auto;
+  width: 52px;
+  height: 52px;
   background: linear-gradient(135deg, #6a11cb, #2575fc);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.8rem;
+  font-size: 1.6rem;
   text-decoration: none;
   color: white;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-  z-index: 9999;
-  transition: transform 0.3s, box-shadow 0.3s;
+  z-index: 900;
+  transition: transform 0.25s, box-shadow 0.25s;
 }
 .floating-app-link:hover {
   transform: scale(1.15);
@@ -300,6 +301,14 @@ header h1 {
 }
 
 @media (max-width: 768px) {
+  .floating-app-link {
+    top: 10px;
+    right: 12px;
+    width: 42px;
+    height: 42px;
+    font-size: 1.25rem;
+  }
+
   body {
     padding: 10px;
   }

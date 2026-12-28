@@ -36,17 +36,21 @@ def test_model_files_exist():
 
 def test_streamlit_pages_syntax():
     """Test that Streamlit pages have valid Python syntax"""
-    pages_dir = os.path.join(os.path.dirname(__file__), '..', 'streamlit-version', 'pages')
-    
-    if os.path.exists(pages_dir):
-        for filename in os.listdir(pages_dir):
-            if filename.endswith('.py'):
-                filepath = os.path.join(pages_dir, filename)
-                with open(filepath, 'r', encoding='utf-8') as f:
-                    try:
-                        compile(f.read(), filename, 'exec')
-                    except SyntaxError as e:
-                        pytest.fail(f"Syntax error in {filename}: {e}")
+    base_dir = os.path.join(os.path.dirname(__file__), '..', 'streamlit-version')
+    compiled = 0
+    for dirname in ('app_pages', 'pages'):
+        pages_dir = os.path.join(base_dir, dirname)
+        if os.path.exists(pages_dir):
+            for filename in os.listdir(pages_dir):
+                if filename.endswith('.py'):
+                    filepath = os.path.join(pages_dir, filename)
+                    with open(filepath, 'r', encoding='utf-8') as f:
+                        try:
+                            compile(f.read(), filename, 'exec')
+                            compiled += 1
+                        except SyntaxError as e:
+                            pytest.fail(f"Syntax error in {filename}: {e}")
+    assert compiled >= 1, "No Streamlit page files found to compile"
 
 def test_requirements_file():
     """Test that requirements.txt exists and has content"""

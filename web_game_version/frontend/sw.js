@@ -12,7 +12,7 @@
  * or encounters an error, the app continues to work normally.
  */
 
-var CACHE_NAME = 'signify-v3';
+var CACHE_NAME = 'signify-v4';
 
 var APP_SHELL = [
   '/',

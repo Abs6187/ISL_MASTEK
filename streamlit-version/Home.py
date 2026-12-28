@@ -1,25 +1,94 @@
-"""Indian Sign Language practice hub."""
+"""ISL Studio multipage entrypoint using st.navigation."""
+from pathlib import Path
+import sys
+
 import streamlit as st
-from utils.ui import header
-from utils.sign_images import sign_image
 
-st.set_page_config(page_title="ISL Studio · Home", page_icon="🤟", layout="wide")
-header("Indian Sign Language", "Practice one sign at a time. Look up a gesture or use your camera to recognize it.", "ISL STUDIO   /   MASTEK DEEPBLUE")
+ROOT = Path(__file__).resolve().parent
+APP_PAGES = ROOT / "app_pages"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-modes = [
-    ("Text to sign", "Look up a letter or digit and hear it pronounced.", "4_Text_to_Sign_Translation", "keyboard"),
-    ("Speech to sign", "Say a letter and review the matching sign.", "3_Speech_to_Sign_Translation", "mic"),
-    ("Recognize letters", "Show a one-hand or two-hand sign for A–Z.", "1_Sign_Alphabet_Recognition", "sign_language"),
-    ("Recognize numbers", "Hold up a number sign from 0 to 9.", "2_Sign_Number_Recognition", "pin"),
-]
-for row in (modes[:2], modes[2:]):
-    for col, (title, description, path, icon) in zip(st.columns(2), row):
-        with col.container(border=True):
-            st.page_link(f"pages/{path}.py", label=f"**{title}**", icon=f":material/{icon}:", width="stretch")
-            st.caption(description)
+st.set_page_config(
+    page_title="ISL Studio",
+    page_icon=":material/sign_language:",
+    layout="wide",
+)
 
-st.subheader("Sign gallery")
-for col, letter in zip(st.columns(4), "AB59"):
-    col.image(sign_image(letter), caption=letter, width="stretch")
+# Shared session defaults
+st.session_state.setdefault("selected_model", "standard")
+st.session_state.setdefault("tts_language", "en")
+st.session_state.setdefault("speech_tts_language", "en")
 
-st.page_link("pages/7_Camera_Test.py", label="Check your camera", icon=":material/videocam:")
+pages = {
+    "": [
+        st.Page(str(APP_PAGES / "home.py"), title="Home", icon=":material/home:", default=True),
+    ],
+    "Translate": [
+        st.Page(
+            str(APP_PAGES / "text_to_sign.py"),
+            title="Text to sign",
+            icon=":material/keyboard:",
+            url_path="Text_to_Sign_Translation",
+        ),
+        st.Page(
+            str(APP_PAGES / "speech_to_sign.py"),
+            title="Speech to sign",
+            icon=":material/mic:",
+            url_path="Speech_to_Sign_Translation",
+        ),
+    ],
+    "Recognize": [
+        st.Page(
+            str(APP_PAGES / "sign_alphabet.py"),
+            title="Recognize letters",
+            icon=":material/sign_language:",
+            url_path="Sign_Alphabet_Recognition",
+        ),
+        st.Page(
+            str(APP_PAGES / "sign_number.py"),
+            title="Recognize numbers",
+            icon=":material/pin:",
+            url_path="Sign_Number_Recognition",
+        ),
+    ],
+    "Tools": [
+        st.Page(
+            str(APP_PAGES / "camera_check.py"),
+            title="Camera test",
+            icon=":material/videocam:",
+            url_path="Camera_Test",
+        ),
+        st.Page(
+            str(APP_PAGES / "settings.py"),
+            title="Settings",
+            icon=":material/tune:",
+            url_path="Settings",
+        ),
+        st.Page(
+            str(APP_PAGES / "about.py"),
+            title="About",
+            icon=":material/info:",
+            url_path="About",
+        ),
+    ],
+}
+
+page = st.navigation(pages, position="sidebar")
+
+with st.sidebar:
+    st.link_button(
+        "Practice game",
+        "https://isl-mastek.onrender.com/",
+        icon=":material/sports_esports:",
+        width="stretch",
+    )
+    st.link_button(
+        "Project demo",
+        "https://youtu.be/TAf5Z4fR3uI",
+        icon=":material/play_circle:",
+        width="stretch",
+    )
+    st.caption("Mastek DeepBlue · Season 11")
+
+page.run()
