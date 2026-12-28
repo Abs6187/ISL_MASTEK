@@ -1,5 +1,4 @@
 import streamlit as st
-import pickle
 import cv2
 import mediapipe as mp
 import numpy as np
@@ -9,9 +8,6 @@ import warnings
 from streamlit_webrtc import webrtc_streamer, VideoProcessorBase
 import av
 import time
-# Use classic mp.solutions.hands API (no EGL/libGLES dependency)
-mp_hands = mp.solutions.hands
-mp_drawing = mp.solutions.drawing_utils
 
 # Suppress warnings
 warnings.filterwarnings('ignore', category=UserWarning)
@@ -24,7 +20,8 @@ except ImportError:
 # Add utils to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from utils.webrtc_utils import RTC_CONFIGURATION, MEDIA_STREAM_CONSTRAINTS
-from utils.browser_tts import speak_text
+from utils.browser_tts import speak_text_browser
+from utils.recognition import advanced_classifier, classifier, create_tracker, extract_features
 # Import event loop manager to suppress aioice warnings and configure event loop
 import utils.event_loop_manager
 import logging
@@ -45,79 +42,22 @@ if 'last_spoken_char' not in st.session_state:
 st.set_page_config(page_title="Real-Time Sign Alphabet Detection", page_icon="🖐️", layout="wide")
 
 # Material UI Color Schema
-st.markdown("""
-    <style>.floating-game-link{position:fixed;bottom:24px;right:24px;width:56px;height:56px;background:linear-gradient(135deg,#6a11cb,#2575fc);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.8rem;text-decoration:none;color:white;box-shadow:0 4px 15px rgba(0,0,0,0.3);z-index:9999;transition:transform 0.3s,box-shadow 0.3s;}.floating-game-link:hover{transform:scale(1.15);box-shadow:0 6px 20px rgba(0,0,0,0.4);}</style>
-    <a href="https://isl-mastek.onrender.com/" target="_blank" class="floating-game-link" title="Open Web Game">🎮</a>
-""", unsafe_allow_html=True)
+from utils.ui import header
+header("Recognize letters", "Keep both hands in view for two-hand signs. Hold each pose steady.")
 
-st.markdown("""
-    <style>
-        .stApp {
-            background: linear-gradient(135deg, #0E1117 0%, #1a1d29 50%, #262730 100%);
-        }
-        h1 {
-            background: linear-gradient(135deg, #5E35B1 0%, #3F51B5 50%, #00BCD4 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-        h2 {
-            color: #00BCD4;
-            font-weight: 600;
-        }
-        p, li {
-            color: #E0E0E0;
-            line-height: 1.7;
-        }
-        .stButton > button {
-            background: linear-gradient(135deg, #5E35B1 0%, #3F51B5 100%);
-            color: #FAFAFA;
-            border: none;
-            border-radius: 8px;
-            transition: all 0.3s ease;
-        }
-        .stButton > button:hover {
-            background: linear-gradient(135deg, #4527A0 0%, #303F9F 100%);
-            transform: translateY(-1px);
-        }
-        .prediction-box {
-            background: linear-gradient(145deg, #1E1E1E 0%, #262730 100%);
-            border: 2px solid #00BCD4;
-            border-radius: 12px;
-            padding: 20px;
-            text-align: center;
-            margin: 20px 0;
-        }
-        .prediction-text {
-            font-size: 48px;
-            font-weight: bold;
-            color: #4FC3F7;
-        }
-    </style>
-    <h1 style="text-align: center;">🖐️ Real-Time Sign Alphabet to Speech Translation</h1>
-    <p style="text-align: center;">
-        Using browser camera via WebRTC - works in cloud deployment!
-    </p>
-    """, unsafe_allow_html=True)
 
 # Load pre-trained models
 model_42 = None
 model_84 = None
 try:
-    model_path_42 = os.path.join(os.path.dirname(__file__), '..', 'assets', 'models', 'mlp_model_1.p')
-    with open(model_path_42, 'rb') as f:
-        model_42_dict = pickle.load(f)
-    model_42 = model_42_dict['model']
+    model_42 = classifier("mlp_model_1.p")
     logger.info(f"Loaded model_42: {type(model_42).__name__}, classes: {getattr(model_42, 'classes_', 'N/A')}")
 except Exception as e:
     logger.error(f"Failed to load mlp_model_1.p: {e}")
     st.error(f"Failed to load alphabet model 1: {e}")
 
 try:
-    model_path_84 = os.path.join(os.path.dirname(__file__), '..', 'assets', 'models', 'mlp_model_2.p')
-    with open(model_path_84, 'rb') as f:
-        model_84_dict = pickle.load(f)
-    model_84 = model_84_dict['model']
+    model_84 = classifier("mlp_model_2.p")
     logger.info(f"Loaded model_84: {type(model_84).__name__}, classes: {getattr(model_84, 'classes_', 'N/A')}")
 except Exception as e:
     logger.error(f"Failed to load mlp_model_2.p: {e}")
@@ -130,10 +70,9 @@ h5_input_features = None
 h5_num_classes = None
 h5_labels_dict = None
 try:
-    import tensorflow as tf
     h5_model_path = os.path.join(os.path.dirname(__file__), '..', 'assets', 'models', 'sign_language_recognition.h5')
-    if os.path.exists(h5_model_path):
-        model_h5 = tf.keras.models.load_model(h5_model_path)
+    if st.session_state.get("selected_model") == "advanced" and os.path.exists(h5_model_path):
+        model_h5 = advanced_classifier()
         h5_input_shape = model_h5.input_shape
         h5_output_shape = model_h5.output_shape
         logger.info(f"H5 model loaded - input: {h5_input_shape}, output: {h5_output_shape}")
@@ -173,13 +112,8 @@ class SignAlphabetProcessor(VideoProcessorBase):
     """
     
     def __init__(self):
-        # Use classic mp.solutions.hands - no EGL/GPU dependency
-        self.hands = mp_hands.Hands(
-            static_image_mode=True,
-            max_num_hands=2,
-            min_detection_confidence=0.3,
-            min_tracking_confidence=0.3
-        )
+        self.hands = create_tracker()
+        self.timestamp_ms = -1
         self.predicted_character = ""
         self.last_spoken = None
         self.last_speech_time = 0
@@ -212,27 +146,24 @@ class SignAlphabetProcessor(VideoProcessorBase):
         H, W, _ = img.shape
         img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
         
-        data_aux = []
         predicted_character = ''
         confidence = 0.0
         
         try:
-            detection_results = self.hands.process(img_rgb)
+            self.timestamp_ms = max(self.timestamp_ms + 1, time.monotonic_ns() // 1_000_000)
+            frame_rgb = mp.Image(image_format=mp.ImageFormat.SRGB, data=img_rgb)
+            detection_results = self.hands.detect_for_video(frame_rgb, self.timestamp_ms)
         except Exception as e:
+            self.predicted_character = ""
             logger.warning(f"Hand detection error: {e}")
             return av.VideoFrame.from_ndarray(img, format="bgr24")
         
-        if detection_results.multi_hand_landmarks:
-            for hand_landmarks in detection_results.multi_hand_landmarks:
-                mp_drawing.draw_landmarks(img, hand_landmarks, mp_hands.HAND_CONNECTIONS)
-                
-                x_ = [lm.x for lm in hand_landmarks.landmark]
-                y_ = [lm.y for lm in hand_landmarks.landmark]
-                
-                for i in range(len(hand_landmarks.landmark)):
-                    data_aux.append(x_[i] - min(x_))
-                    data_aux.append(y_[i] - min(y_))
-            
+        hands = detection_results.hand_landmarks
+        if hands:
+            data_aux = extract_features(img, hands)
+            x_ = [point.x for hand in hands for point in hand]
+            y_ = [point.y for hand in hands for point in hand]
+
             # Try H5 model first if selected and compatible
             if (_selected_model == 'advanced' and model_h5_available
                     and model_h5 is not None and h5_input_features == len(data_aux)):
@@ -304,6 +235,9 @@ class SignAlphabetProcessor(VideoProcessorBase):
                 cv2.putText(img, f"? ({confidence:.0%})", (x1, y1 - 10),
                           cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 255, 255), 2, cv2.LINE_AA)
         
+        if not predicted_character:
+            self.predicted_character = ""
+
         # Convert back to av.VideoFrame
         return av.VideoFrame.from_ndarray(img, format="bgr24")
 
@@ -347,26 +281,21 @@ webrtc_ctx = webrtc_streamer(
 st.markdown("### Recognition Output")
 col1, col2 = st.columns([2, 1])
 
+@st.fragment(run_every=0.4 if webrtc_ctx.state.playing else None)
+def show_prediction():
+    processor = webrtc_ctx.video_processor
+    value = processor.predicted_character if processor else ""
+    st.markdown(
+        f'<div class="prediction-box"><div class="prediction-text">{value or "Waiting for hand..."}</div></div>',
+        unsafe_allow_html=True,
+    )
+    if value and value != st.session_state.get("last_spoken_char"):
+        speak_text_browser(value)
+        st.session_state.last_spoken_char = value
+
+
 with col1:
-    prediction_placeholder = st.empty()
-    
-    if webrtc_ctx.video_processor:
-        if webrtc_ctx.video_processor.predicted_character:
-            prediction_placeholder.markdown(
-                f'<div class="prediction-box"><div class="prediction-text">{webrtc_ctx.video_processor.predicted_character}</div></div>',
-                unsafe_allow_html=True
-            )
-            
-            # Browser TTS (executed in main thread)
-            if (webrtc_ctx.video_processor.predicted_character != 
-                st.session_state.get('last_spoken_char')):
-                speak_text(webrtc_ctx.video_processor.predicted_character)
-                st.session_state.last_spoken_char = webrtc_ctx.video_processor.predicted_character
-        else:
-            prediction_placeholder.markdown(
-                '<div class="prediction-box"><div class="prediction-text">Waiting for hand...</div></div>',
-                unsafe_allow_html=True
-            )
+    show_prediction()
 
 with col2:
     st.markdown("**Status:**")

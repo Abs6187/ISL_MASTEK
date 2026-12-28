@@ -14,25 +14,9 @@ import numpy as np
 
 st.set_page_config(page_title="Camera Test", page_icon="🎥", layout="wide")
 
-st.markdown("""
-    <style>.floating-game-link{position:fixed;bottom:24px;right:24px;width:56px;height:56px;background:linear-gradient(135deg,#6a11cb,#2575fc);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.8rem;text-decoration:none;color:white;box-shadow:0 4px 15px rgba(0,0,0,0.3);z-index:9999;transition:transform 0.3s,box-shadow 0.3s;}.floating-game-link:hover{transform:scale(1.15);box-shadow:0 6px 20px rgba(0,0,0,0.4);}</style>
-    <a href="https://isl-mastek.onrender.com/" target="_blank" class="floating-game-link" title="Open Web Game">🎮</a>
-""", unsafe_allow_html=True)
+from utils.ui import header
+header("Camera test", "Check your video connection before starting a recognition session.")
 
-st.markdown("""
-    <style>
-        .stApp {
-            background: linear-gradient(135deg, #0E1117 0%, #1a1d29 50%, #262730 100%);
-        }
-        h1, h2 {
-            background: linear-gradient(135deg, #5E35B1 0%, #3F51B5 50%, #00BCD4 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-    </style>
-    <h1 style="text-align: center;">🎥 Camera Test Page</h1>
-""", unsafe_allow_html=True)
 
 st.markdown("""
     This page is for testing if your camera works with the application.
@@ -41,7 +25,7 @@ st.markdown("""
 
 # Display current configuration
 with st.expander("🔧 WebRTC Configuration (for debugging)", expanded=False):
-    st.json(RTC_CONFIGURATION)
+    st.write("Configured ICE servers", len(RTC_CONFIGURATION["iceServers"]))
     st.json(MEDIA_STREAM_CONSTRAINTS)
 
 st.markdown("---")

@@ -1,19 +1,11 @@
-# Use Python 3.11 slim image
-FROM python:3.11-slim
+# Use Python 3.13 slim image
+FROM python:3.13-slim
 
 # Set working directory
 WORKDIR /app
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
-    build-essential \
-    curl \
-    software-properties-common \
-    git \
-    libgl1-mesa-glx \
-    libglib2.0-0 \
-    portaudio19-dev \
-    python3-pyaudio \
+COPY packages.txt .
+RUN apt-get update && apt-get install -y --no-install-recommends curl $(cat packages.txt) \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements first for better caching

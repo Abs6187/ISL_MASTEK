@@ -1,6 +1,9 @@
 import streamlit as st
 import re  # Regular expression for filtering alphabets
 import os
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from utils.sign_images import sign_image
 import streamlit.components.v1 as components
 
 # Try to import speech_recognition (not available in cloud)
@@ -23,74 +26,10 @@ if 'speech_tts_language' not in st.session_state:
 st.set_page_config(page_title="Speech to Sign Language ", page_icon="🎙️", layout="wide")
 
 # Material UI Color Schema
-st.markdown("""
-    <style>.floating-game-link{position:fixed;bottom:24px;right:24px;width:56px;height:56px;background:linear-gradient(135deg,#6a11cb,#2575fc);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.8rem;text-decoration:none;color:white;box-shadow:0 4px 15px rgba(0,0,0,0.3);z-index:9999;transition:transform 0.3s,box-shadow 0.3s;}.floating-game-link:hover{transform:scale(1.15);box-shadow:0 6px 20px rgba(0,0,0,0.4);}</style>
-    <a href="https://isl-mastek.onrender.com/" target="_blank" class="floating-game-link" title="Open Web Game">🎮</a>
-""", unsafe_allow_html=True)
-
-st.markdown("""
-    <style>
-        .stApp {
-            background: linear-gradient(135deg, #0E1117 0%, #1a1d29 50%, #262730 100%);
-        }
-        h1, h2, h6 {
-            background: linear-gradient(135deg, #5E35B1 0%, #3F51B5 50%, #00BCD4 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            font-weight: 600;
-        }
-        p, li {
-            color: #E0E0E0;
-            line-height: 1.7;
-        }
-        .stButton > button {
-            background: linear-gradient(135deg, #5E35B1 0%, #3F51B5 100%);
-            color: #FAFAFA;
-            border: none;
-            border-radius: 8px;
-            padding: 0.5rem 2rem;
-            transition: all 0.3s ease;
-        }
-        .stButton > button:hover {
-            background: linear-gradient(135deg, #4527A0 0%, #303F9F 100%);
-            transform: translateY(-1px);
-        }
-    </style>
-    <h1 style="text-align: center;">Speech to Sign Language (Single Alphabet)</h1>
-    <h6 style="text-align: center;">
-        This feature converts a single alphabet or digit spoken by the user into its corresponding Indian Sign Language (ISL) gesture representation.
-    </h6>
-    """, unsafe_allow_html=True)
+from utils.ui import header
+header("Speech to sign", "Say one English letter or enter it manually to see its sign.")
 
 
-def load_image(file_name):
-    """
-    Searches for an image file in the 'assets/images' directory.
-    Uses case-insensitive matching to handle mixed case filenames.
-    
-    Args:
-        file_name (str): Name of the file to find (e.g., "a.jpg")
-        
-    Returns:
-        str: Absolute path to the image if found, else None.
-    """
-    folder_path = os.path.join(os.path.dirname(__file__), '..', 'assets', 'images')
-    
-    # Get the base name without extension
-    base_name = file_name.rsplit('.', 1)[0] if '.' in file_name else file_name
-    
-    # Try to find the file with case-insensitive matching
-    if os.path.exists(folder_path):
-        for actual_file in os.listdir(folder_path):
-            actual_base = actual_file.rsplit('.', 1)[0] if '.' in actual_file else actual_file
-            actual_ext = actual_file.rsplit('.', 1)[1].lower() if '.' in actual_file else ''
-            
-            # Match base name (case-insensitive) and check for image extensions
-            if actual_base.lower() == base_name.lower() and actual_ext in ['jpg', 'jpeg', 'png', 'gif']:
-                return os.path.join(folder_path, actual_file)
-    
-    return None
 
 # Language selection for audio pronunciation (shown for both cloud and local)
 st.markdown("### 🌐 Language Settings")
@@ -175,7 +114,7 @@ if not SPEECH_RECOGNITION_AVAILABLE:
         show_manual = st.button("Show Sign", key="show_manual")
     
     if show_manual and manual_letter:
-        if manual_letter.isalpha():
+        if manual_letter.isascii() and manual_letter.isalpha():
             # Only update if letter changed to prevent audio caching issues
             if st.session_state.detected_letter != manual_letter:
                 st.session_state.detected_letter = manual_letter
@@ -287,11 +226,10 @@ if not SPEECH_RECOGNITION_AVAILABLE:
                 
                 if (letter) {
                     document.getElementById('status').className = 'status-info';
-                    document.getElementById('status').textContent = '✅ Detected letter: ' + letter + ' - Click "Use This Letter" below!';
+                    document.getElementById('status').textContent = '✅ Detected letter: ' + letter + ' - Copy it into the field below and select "Use This Letter".';
                     document.getElementById('detected-letter').textContent = letter;
                     
-                    // Store in localStorage for Streamlit to read
-                    localStorage.setItem('detected_letter', letter);
+
                 } else {
                     document.getElementById('status').className = 'status-error';
                     document.getElementById('status').textContent = '❌ No letter detected. Please say "Letter" followed by A-Z';
@@ -337,12 +275,12 @@ if not SPEECH_RECOGNITION_AVAILABLE:
     </script>
     """
     
-    st.html(speech_html)
+    components.html(speech_html, height=260, scrolling=True)
     
     # Streamlit button to use the detected letter
     voice_letter = st.text_input("Detected letter (copy from above or type):", key="voice_letter", max_chars=1).upper()
     if st.button("Use This Letter", key="use_voice") and voice_letter:
-        if voice_letter.isalpha():
+        if voice_letter.isascii() and voice_letter.isalpha():
             # Only update if letter changed to prevent audio caching issues
             if st.session_state.detected_letter != voice_letter:
                 st.session_state.detected_letter = voice_letter
@@ -356,7 +294,7 @@ if not SPEECH_RECOGNITION_AVAILABLE:
         st.markdown("---")
         st.markdown(f"### Sign for Letter: {st.session_state.detected_letter}")
         
-        image_path = load_image(st.session_state.detected_letter + '.jpg')
+        image_path = sign_image(st.session_state.detected_letter)
         if image_path:
             st.image(image_path, caption=f'ISL Sign for "{st.session_state.detected_letter}"', width=300)
             
@@ -389,7 +327,7 @@ if not SPEECH_RECOGNITION_AVAILABLE:
         
         # Clear button with better styling
         st.markdown("---")
-        if st.button("🗑️ Clear All & Reset", key="clear_letter", use_container_width=True):
+        if st.button("🗑️ Clear All & Reset", key="clear_letter", width="stretch"):
             st.session_state.detected_letter = None
             st.session_state.last_spoken_letter = None
             st.session_state.speech_audio_key += 1
@@ -441,35 +379,6 @@ def listen_for_alphabets():
             st.warning("No speech detected within the timeout period.")
             return ""
         
-def load_image_native(file_name):
-    """
-    Searches for an image file in the 'assets/images' directory.
-    Uses case-insensitive matching to handle mixed case filenames.
-    
-    Args:
-        file_name (str): Name of the file to find (e.g., "a.jpg")
-        
-    Returns:
-        str: Absolute path to the image if found, else None.
-    """
-    folder_path = os.path.join(os.path.dirname(__file__), '..', 'assets', 'images')
-    
-    # Get the base name without extension
-    base_name = file_name.rsplit('.', 1)[0] if '.' in file_name else file_name
-    
-    # Try to find the file with case-insensitive matching
-    if os.path.exists(folder_path):
-        for actual_file in os.listdir(folder_path):
-            actual_base = actual_file.rsplit('.', 1)[0] if '.' in actual_file else actual_file
-            actual_ext = actual_file.rsplit('.', 1)[1].lower() if '.' in actual_file else ''
-            
-            # Match base name (case-insensitive) and check for image extensions
-            if actual_base.lower() == base_name.lower() and actual_ext in ['jpg', 'jpeg', 'png', 'gif']:
-                return os.path.join(folder_path, actual_file)
-    
-    return None 
-
-
 st.header("Listen for Alphabets")
 
 try:
@@ -504,7 +413,7 @@ try:
             st.write('Generating image...')
 
             # Load the image
-            image = load_image_native(recognized_text + '.jpg')
+            image = sign_image(recognized_text)
             if image is None:
                 st.write('Image not found. Please try again.')
             else:

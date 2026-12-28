@@ -9,18 +9,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), "str
 # Mock dependencies before import if needed
 mock_st = MagicMock()
 mock_st.secrets = {}
-sys.modules["streamlit"] = mock_st
-sys.modules["streamlit.components.v1"] = MagicMock() # For browser_tts
-
-# Import modules to test
-# Note: webrtc_utils imports streamlit, which is now mocked
 from utils import webrtc_utils
 from utils import browser_tts
 from utils import event_loop_manager
 
 class TestWebRTCUtilsEdgeCases:
     
-    def teardown_method(self):
+    @pytest.fixture(autouse=True)
+    def isolate_secrets(self, monkeypatch):
+        monkeypatch.setattr(webrtc_utils, "st", mock_st)
         mock_st.secrets = {}
 
     def test_get_ice_servers_malformed_secrets(self):

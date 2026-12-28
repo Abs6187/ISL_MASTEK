@@ -1,15 +1,9 @@
-"""
-Browser Text-to-Speech Utilities
-Provides cloud-compatible audio output with multiple fallback options:
-1. gTTS (Google Text-to-Speech) with base64 autoplay audio - works everywhere
-2. Browser's native Web Speech API as backup
-"""
+"""Pronunciation audio and browser speech synthesis."""
+import io
+import json
+
 import streamlit as st
 import streamlit.components.v1 as components
-import base64
-import io
-import time
-import hashlib
 
 # Try to import gTTS
 try:
@@ -67,82 +61,21 @@ def get_indian_languages() -> dict:
     return INDIAN_LANGUAGES.copy()
 
 
-def _generate_unique_audio_id(text: str) -> str:
-    """
-    Generate a unique audio ID based on text content and timestamp.
-    This ensures each audio element is unique and prevents caching issues.
-    """
-    # Use hash of text + timestamp for uniqueness
-    text_hash = hashlib.md5(text.encode()).hexdigest()[:8]
-    timestamp = int(time.time() * 1000)
-    return f"tts-audio-{text_hash}-{timestamp}"
+@st.cache_data(max_entries=128, ttl=3600, show_spinner=False)
+def _pronunciation(text, lang, slow):
+    buffer = io.BytesIO()
+    gTTS(text=text, lang=lang, slow=slow, timeout=4).write_to_fp(buffer)
+    return buffer.getvalue()
 
 
 def speak_text_gtts(text: str, lang: str = 'en', slow: bool = False, autoplay: bool = True):
-    """
-    Speak text using Google Text-to-Speech (gTTS) with base64 audio autoplay.
-    This is the most reliable method that works in all browsers and cloud deployments.
-    
-    Args:
-        text: Text to speak
-        lang: Language code (default 'en')
-        slow: Whether to speak slowly (default False)
-        autoplay: Whether to autoplay the audio (default True)
-    
-    Returns:
-        bool: True if successful, False otherwise
-    """
+    """Render a native player with optional autoplay."""
     if not text or not GTTS_AVAILABLE:
         return False
     
     try:
-        # Generate audio using gTTS
-        tts = gTTS(text=text, lang=lang, slow=slow)
-        
-        # Save to bytes buffer
-        audio_buffer = io.BytesIO()
-        tts.write_to_fp(audio_buffer)
-        audio_buffer.seek(0)
-        
-        # Convert to base64
-        audio_bytes = audio_buffer.read()
-        b64 = base64.b64encode(audio_bytes).decode()
-        
-        # Generate unique audio ID to prevent caching
-        audio_id = _generate_unique_audio_id(text)
-        
-        # Create HTML audio element with autoplay and cache-busting
-        if autoplay:
-            md = f"""
-                <script>
-                    // Stop and remove any previous audio elements
-                    document.querySelectorAll('audio[id^="tts-audio"]').forEach(function(el) {{
-                        el.pause();
-                        el.currentTime = 0;
-                        el.remove();
-                    }});
-                </script>
-                <audio id="{audio_id}" controls autoplay style="display:none;">
-                    <source src="data:audio/mp3;base64,{b64}" type="audio/mpeg">
-                </audio>
-                <script>
-                    // Ensure audio plays (some browsers block autoplay)
-                    var audio = document.getElementById('{audio_id}');
-                    if (audio) {{
-                        audio.play().catch(function(e) {{
-                            console.log('Autoplay blocked, user interaction required:', e);
-                        }});
-                    }}
-                </script>
-            """
-        else:
-            md = f"""
-                <audio id="{audio_id}" controls>
-                    <source src="data:audio/mp3;base64,{b64}" type="audio/mpeg">
-                </audio>
-            """
-        
-        st.markdown(md, unsafe_allow_html=True)
+        audio_bytes = _pronunciation(text, lang, slow)
+        st.audio(audio_bytes, format="audio/mp3", autoplay=autoplay)
         return True
         
     except Exception as e:
@@ -151,78 +84,7 @@ def speak_text_gtts(text: str, lang: str = 'en', slow: bool = False, autoplay: b
 
 
 def speak_text_gtts_visible(text: str, lang: str = 'en', slow: bool = False, autoplay: bool = True):
-    """
-    Same as speak_text_gtts but shows visible audio controls.
-    Uses unique IDs and cache-busting to prevent stale audio playback.
-    
-    Args:
-        text: Text to speak
-        lang: Language code (default 'en')
-        slow: Whether to speak slowly (default False)
-        autoplay: Whether to autoplay the audio (default True)
-    
-    Returns:
-        bool: True if successful, False otherwise
-    """
-    if not text or not GTTS_AVAILABLE:
-        return False
-    
-    try:
-        # Generate audio using gTTS
-        tts = gTTS(text=text, lang=lang, slow=slow)
-        
-        # Save to bytes buffer
-        audio_buffer = io.BytesIO()
-        tts.write_to_fp(audio_buffer)
-        audio_buffer.seek(0)
-        
-        # Convert to base64
-        audio_bytes = audio_buffer.read()
-        b64 = base64.b64encode(audio_bytes).decode()
-        
-        # Generate unique audio ID based on text content and timestamp
-        audio_id = _generate_unique_audio_id(text)
-        autoplay_attr = "autoplay" if autoplay else ""
-        should_autoplay = "true" if autoplay else "false"
-        
-        md = f"""
-            <script>
-                // Stop and remove any previous visible audio elements to prevent caching
-                document.querySelectorAll('audio[id^="tts-audio"]').forEach(function(el) {{
-                    el.pause();
-                    el.currentTime = 0;
-                }});
-                document.querySelectorAll('.tts-audio-container').forEach(function(el) {{
-                    el.remove();
-                }});
-            </script>
-            <div class="tts-audio-container" style="text-align: center; margin: 10px 0;">
-                <audio id="{audio_id}" controls {autoplay_attr} style="width: 100%; max-width: 400px;">
-                    <source src="data:audio/mp3;base64,{b64}" type="audio/mpeg">
-                    Your browser does not support the audio element.
-                </audio>
-            </div>
-            <script>
-                (function() {{
-                    var audio = document.getElementById('{audio_id}');
-                    if (audio && {should_autoplay}) {{
-                        // Small delay to ensure DOM is ready
-                        setTimeout(function() {{
-                            audio.play().catch(function(e) {{
-                                console.log('Autoplay blocked:', e);
-                            }});
-                        }}, 100);
-                    }}
-                }})();
-            </script>
-        """
-        
-        st.markdown(md, unsafe_allow_html=True)
-        return True
-        
-    except Exception as e:
-        st.warning(f"gTTS error: {str(e)}")
-        return False
+    return speak_text_gtts(text, lang, slow, autoplay)
 
 
 def speak_text_browser(text: str, rate: float = 1.0, pitch: float = 1.0, volume: float = 1.0):
@@ -239,9 +101,9 @@ def speak_text_browser(text: str, rate: float = 1.0, pitch: float = 1.0, volume:
     if not text:
         return
     
-    # Escape special characters for JavaScript
-    text = text.replace('"', '\\"').replace("'", "\\'")
-    
+    text = json.dumps(text).replace("<", "\\u003c")
+    rate, pitch, volume = float(rate), float(pitch), float(volume)
+
     html_code = f"""
     <!DOCTYPE html>
     <html>
@@ -253,7 +115,7 @@ def speak_text_browser(text: str, rate: float = 1.0, pitch: float = 1.0, volume:
         (function() {{
             // Check if speech synthesis is supported
             if ('speechSynthesis' in window) {{
-                const utterance = new SpeechSynthesisUtterance("{text}");
+                const utterance = new SpeechSynthesisUtterance({text});
                 utterance.lang = 'en-US';
                 utterance.rate = {rate};
                 utterance.pitch = {pitch};
@@ -271,8 +133,8 @@ def speak_text_browser(text: str, rate: float = 1.0, pitch: float = 1.0, volume:
     </html>
     """
     
-    # Render with st.html (invisible)
-    st.html(html_code)
+    # Run in an isolated component.
+    components.html(html_code, height=0)
 
 
 def speak_text(text: str, rate: float = 1.0, pitch: float = 1.0, volume: float = 1.0):
@@ -307,7 +169,7 @@ def stop_speech():
         }
     </script>
     """
-    st.html(html_code)
+    components.html(html_code, height=0)
 
 
 def is_gtts_available():

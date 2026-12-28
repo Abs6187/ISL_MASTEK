@@ -1,5 +1,3 @@
-# Streamlit Cloud Configuration
-
 [server]
 headless = true
 
@@ -7,9 +5,9 @@ headless = true
 gatherUsageStats = false
 
 [theme]
-primaryColor = "#5E35B1"
-backgroundColor = "#0E1117"
-secondaryBackgroundColor = "#262730"
-textColor = "#FAFAFA"
+base = "dark"
+primaryColor = "#53DEC2"
+backgroundColor = "#091421"
+secondaryBackgroundColor = "#112438"
+textColor = "#EDF6FF"
 font = "sans serif"
-

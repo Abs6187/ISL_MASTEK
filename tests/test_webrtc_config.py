@@ -1,31 +1,21 @@
 import sys
 import os
-import importlib
-from unittest.mock import MagicMock, patch
+import pytest
+from unittest.mock import MagicMock
 
 # Add streamlit-version directory to path
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), "streamlit-version"))
 
-# Mock streamlit and twilio BEFORE importing utils
-# This is necessary because webrtc_utils accesses st.secrets at module level
-mock_st = MagicMock()
-mock_st.secrets = {}
-sys.modules["streamlit"] = mock_st
-sys.modules["twilio.rest"] = MagicMock()
-
 from utils import webrtc_utils
 
-import pytest # Import pytest after mocking if needed, or keeping it top level is fine usually, but let's be safe.
-# Actually pytest needs to be imported to run.
+mock_st = MagicMock()
+
 
 class TestWebRTCConfig:
-    
-    def setup_method(self):
-        """Reload utils to ensure proper mocking before each test"""
-        importlib.reload(webrtc_utils)
-
-    def teardown_method(self):
-        """Reset secrets after each test"""
+    @pytest.fixture(autouse=True)
+    def isolate_config(self, monkeypatch):
+        monkeypatch.setattr(webrtc_utils, "st", mock_st)
+        monkeypatch.setattr(webrtc_utils, "Client", MagicMock())
         mock_st.secrets = {}
 
     def test_default_ice_servers(self):
@@ -69,8 +59,7 @@ class TestWebRTCConfig:
         }
         mock_st.secrets = mock_secrets
                 
-        # Get the mock client we set up in sys.modules
-        MockClient = sys.modules["twilio.rest"].Client
+        MockClient = webrtc_utils.Client
         mock_instance = MockClient.return_value
         mock_token = mock_instance.tokens.create.return_value
         mock_token.ice_servers = [{"urls": "turn:mock.twilio.turn"}]
