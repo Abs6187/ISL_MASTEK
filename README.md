@@ -4,7 +4,9 @@
 
 Practice fingerspelling and numbers in both directions. Look up a gesture from a letter or digit, or show a sign to your camera for a prediction and spoken feedback. The models recognize individual characters. They cannot interpret continuous signing or sentence grammar.
 
-[![ISL Studio home with four practice modes and a sign gallery](docs/screenshots/home.jpg)](https://isl-mastek.streamlit.app/)
+| [Open the translator](https://isl-mastek.streamlit.app/) | [Play the web game](https://isl-mastek.onrender.com/) | [Watch the project demo](https://youtu.be/TAf5Z4fR3uI) | [View the walkthrough](docs/walkthrough.mp4) |
+| :---: | :---: | :---: | :---: |
+| [![ISL Studio translator preview](docs/screenshots/home.jpg)](https://isl-mastek.streamlit.app/) | [![Signify web game preview](docs/screenshots/game.jpg)](https://isl-mastek.onrender.com/) | [![Project demo video preview](docs/screenshots/demo.jpg)](https://youtu.be/TAf5Z4fR3uI) | [![UI walkthrough preview](docs/walkthrough.gif)](docs/walkthrough.mp4) |
 
 ## Try it in a minute
 
@@ -15,7 +17,7 @@ Practice fingerspelling and numbers in both directions. Look up a gesture from a
 
 ## Demos and screenshots
 
-The [original YouTube demo](https://youtu.be/TAf5Z4fR3uI) introduces the project. The [silent screenshot walkthrough](docs/walkthrough.mp4) shows the updated interface, two lookups, speech controls and camera setup.
+The [original YouTube demo](https://youtu.be/TAf5Z4fR3uI) introduces the project. The [silent screenshot walkthrough](docs/walkthrough.mp4) (animated preview above via [walkthrough.gif](docs/walkthrough.gif)) shows the updated interface, two lookups, speech controls, camera setup, and web game.
 
 | Look up the letter A | Look up the digit 5 |
 | --- | --- |
