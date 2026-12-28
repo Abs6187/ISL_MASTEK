@@ -4,7 +4,6 @@ import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from utils.sign_images import sign_image
-import streamlit.components.v1 as components
 
 # Try to import speech_recognition (not available in cloud)
 try:
@@ -275,7 +274,7 @@ if not SPEECH_RECOGNITION_AVAILABLE:
     </script>
     """
     
-    components.html(speech_html, height=260, scrolling=True)
+    st.iframe(speech_html)
     
     # Streamlit button to use the detected letter
     voice_letter = st.text_input("Detected letter (copy from above or type):", key="voice_letter", max_chars=1).upper()

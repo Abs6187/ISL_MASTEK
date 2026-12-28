@@ -3,7 +3,6 @@ import io
 import json
 
 import streamlit as st
-import streamlit.components.v1 as components
 
 # Try to import gTTS
 try:
@@ -134,7 +133,7 @@ def speak_text_browser(text: str, rate: float = 1.0, pitch: float = 1.0, volume:
     """
     
     # Run in an isolated component.
-    components.html(html_code, height=0)
+    st.iframe(html_code, height=1, tab_index=-1)
 
 
 def speak_text(text: str, rate: float = 1.0, pitch: float = 1.0, volume: float = 1.0):
@@ -169,7 +168,7 @@ def stop_speech():
         }
     </script>
     """
-    components.html(html_code, height=0)
+    st.iframe(html_code, height=1, tab_index=-1)
 
 
 def is_gtts_available():

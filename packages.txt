@@ -6,4 +6,3 @@ libxrender1
 libgles2
 libegl1
 libegl-mesa0
-libportaudio2

@@ -1,5 +1,4 @@
 import streamlit as st
-import streamlit.components.v1 as components
 import sys
 import os
 
@@ -23,53 +22,30 @@ header("Settings", "Choose a recognition model and try audio playback.")
 
 
 
-# Model Selection Section
-st.markdown("## 🧠 Recognition Model Selection")
-st.info("Choose between standard MLP models or advanced deep learning model")
+from importlib.util import find_spec
 
-model_options = {
-    "Standard MLP (Fast)": "standard",
-    "Advanced Deep Learning (H5)": "advanced"
-}
-
-selected_model_name = st.selectbox(
-    "Select Recognition Model:",
-    list(model_options.keys()),
-    index=0 if st.session_state.selected_model == 'standard' else 1,
-    key="model_selector"
+st.subheader("Recognition model")
+h5_path = os.path.join(os.path.dirname(__file__), "..", "assets", "models", "sign_language_recognition.h5")
+options = ["standard"]
+if os.path.isfile(h5_path) and find_spec("tensorflow") is not None:
+    options.append("advanced")
+current = st.session_state.get("selected_model", "standard")
+st.session_state.selected_model = st.selectbox(
+    "Model",
+    options,
+    index=options.index(current) if current in options else 0,
+    format_func=lambda key: {"standard": "Standard MLP", "advanced": "Experimental H5"}[key],
 )
-
-# Update session state
-st.session_state.selected_model = model_options[selected_model_name]
-
-if st.session_state.selected_model == 'standard':
-    st.success("✅ **Standard MLP Model** - Fast inference, good accuracy for basic signs")
-    st.markdown("""
-    - Uses pickle-based MLP models
-    - Separate models for alphabets (42/84 features) and numbers
-    - Optimized for speed
-    """)
+if len(options) == 1:
+    st.caption("The included MLP models are active. Experimental H5 recognition requires TensorFlow and a compatible model.")
 else:
-    st.success("🚀 **Advanced H5 Model** - Deep learning with higher accuracy")
-    st.markdown("""
-    - Uses TensorFlow/Keras H5 model
-    - Better generalization for complex gestures
-    - May be slower but more accurate
-    """)
-    
-    # Check if H5 model exists
-    h5_model_path = os.path.join(os.path.dirname(__file__), '..', 'assets', 'models', 'sign_language_recognition.h5')
-    if os.path.exists(h5_model_path):
-        st.success(f"✅ H5 model found: sign_language_recognition.h5")
-        st.info("🔧 **Note:** H5 model integration with real-time WebRTC is in progress. Currently using MLP for live recognition.")
-    else:
-        st.warning("⚠️ H5 model not found. Please add sign_language_recognition.h5 to assets/models/")
+    st.caption("Recognition falls back to the standard model when the H5 input shape does not match the detected hands.")
 
-st.markdown("---")
+st.divider()
 
 # gTTS Section - More reliable
 st.markdown("## 🔊 Google Text-to-Speech (gTTS)")
-st.info("✅ **Recommended** - Works reliably in all browsers and cloud deployments")
+st.caption("Audio is generated online. For device voices, use the browser controls below.")
 
 # Sample texts for different languages
 sample_texts = {
@@ -157,7 +133,7 @@ st.markdown("---")
 st.markdown("## 🌐 Browser Text-to-Speech (Fallback)")
 st.info("⚠️ **Fallback option** - Uses browser's built-in TTS, may not work in all environments")
 
-# Use components.html() for complex HTML with JavaScript (renders in iframe)
+# Use st.iframe() for complex HTML with JavaScript (renders in iframe)
 browser_tts_html = """
 <div id="browser-tts-wrapper">
     <style>
@@ -453,7 +429,7 @@ browser_tts_html = """
 </div>
 """
 
-components.html(browser_tts_html, height=680, scrolling=True)
+st.iframe(browser_tts_html)
 
 st.markdown("---")
 

@@ -71,13 +71,12 @@ class TestBrowserTTSEdgeCases:
         dangerous_text = 'Hello"; alert("hacked"); var x="'
         
         # Test the browser TTS function directly (not speak_text which may use gTTS)
-        with patch("utils.browser_tts.components.html") as mock_html:
+        with patch("utils.browser_tts.st.iframe") as mock_html:
             browser_tts.speak_text_browser(dangerous_text)
             
             # Ensure the mock was called
-            if mock_html.call_args is None:
-                pytest.skip("components.html was not called - browser TTS may be unavailable")
-            
+            mock_html.assert_called_once()
+
             # Extract the HTML generated
             html_call = mock_html.call_args[0][0]
             

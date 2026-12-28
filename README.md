@@ -43,6 +43,7 @@ Open [localhost:8501](http://localhost:8501). To start the [Flask game](web_game
 
 - **Streamlit Community Cloud** — select `main`, `streamlit-version/Home.py` and Python 3.13. Use the root [requirements](requirements.txt) and [Linux packages](packages.txt). Reboot after changing the environment. If startup fails, inspect the first installation or import error in the app logs.
 - **Models** — [MediaPipe Tasks](streamlit-version/utils/recognition.py) tracks 21 landmarks per hand. The [bundled classifiers](streamlit-version/assets/models/) use 42 or 84 coordinates. Keep scikit-learn at 1.6.0 to match the saved models. Standard mode does not require TensorFlow.
+- **Headless Linux** — the camera and microphone belong to the browser. Avoid installing server-side PortAudio or PyAudio for this app. On hosts without a running PulseAudio server, PortAudio can fail during MediaPipe import.
 - **Camera** — use HTTPS or localhost and close other apps using the camera. WebRTC sends frames to the app server for processing. Restricted networks may need a TURN relay.
 - **Speech** — try Chrome or Edge and allow microphone access. Say “letter A” and confirm the detected letter in the input. If speech recognition is unavailable, enter the letter manually. Browser speech services and Google text-to-speech may process audio or text remotely.
 - **Tests** — run `python -m pip install pytest` followed by `python -m pytest -q`. See [CI runs](https://github.com/Abs6187/ISL_MASTEK/actions) or [report a problem](https://github.com/Abs6187/ISL_MASTEK/issues/new).
